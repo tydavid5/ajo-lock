@@ -19,6 +19,6 @@ Links:
 - Live app: https://ajo-lock.vercel.app
 - Realm: https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock
 - Repo: https://github.com/tydavid5/ajo-lock
-- Demo video: PENDING_VIDEO_LINK
+- Demo video: https://youtu.be/XekVgXJvXwo
 
 Team: Taiwo John (5), solo.
