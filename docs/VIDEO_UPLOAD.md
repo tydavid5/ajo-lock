@@ -1,6 +1,8 @@
-# Demo video upload, exact text for 5 approval
+# New demo video, pending 5 approval before any upload
 
-File: demo-video/ajo-lock-demo.mp4, 29.5 seconds, 893510 bytes.
+Status: not uploaded. The earlier video link has been removed from these docs. Do not upload until 5 approves this exact file and text.
+
+File: demo-video/ajo-lock-redesign-walkthrough.mp4, 67 seconds, 1280 by 720.
 
 Title: Ajo Lock, so the ajo pot pays the right person
 

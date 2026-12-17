@@ -3,241 +3,253 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ajo Lock, one person holding the ajo pot can delay, divert, or rewrite who gets paid next</title>
-<meta name="description" content="A rotating savings circle on Gno.land where the payout order freezes at start and the pot releases only to the member whose turn it is.">
+<title>Ajo Lock | The pot pays the right person</title>
+<meta name="description" content="Ajo Lock freezes the payout order for a rotating savings circle and releases each pot only to the member whose turn it is. Live on Gno.land Onyx testnet.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090b0a'/%3E%3Cpath d='M18 14a22 22 0 0 1 28 0' fill='none' stroke='%23b8f34d' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M50 25a22 22 0 0 1-8 23' fill='none' stroke='%23e8eee6' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M22 48a22 22 0 0 1-8-23' fill='none' stroke='%238b968d' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='29' r='5' fill='%23b8f34d'/%3E%3Cpath d='M32 34v9' stroke='%23b8f34d' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#07130d;--panel:#0d2016;--line:#1e3a2a;--ink:#eef7f0;--muted:#a7c4b0;--accent:#35d07f;--gold:#f2c14e;--red:#ff7a6b}
-*{box-sizing:border-box}body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.55}
-.wrap{max-width:1060px;margin:0 auto;padding:20px}
-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.02em}
-.mark{width:38px;height:38px;border:3px solid var(--accent);border-top-color:transparent;border-radius:50%;position:relative;animation:spin 9s linear infinite}
-.mark:after{content:"";position:absolute;inset:11px;background:var(--gold);border-radius:50%}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.mark{animation:none}}
-a{color:var(--accent)}
-.hero{padding:44px 0 26px}
-.kicker{color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:12px}
-h1{font-size:clamp(34px,7vw,64px);line-height:1.02;margin:12px 0;letter-spacing:-.02em}
-h1 .hl{color:var(--accent)}
-.lede{font-size:clamp(17px,2.6vw,21px);color:var(--muted);max-width:760px}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}
-.btn{display:inline-block;padding:13px 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;text-decoration:none;cursor:pointer;font-size:15px;min-height:48px}
-.btn.primary{background:var(--accent);color:#04150b;border-color:var(--accent)}
-.btn:active{transform:scale(.98)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:22px 0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
-.card h3{margin:0 0 8px}.card p{color:var(--muted);margin:0}
-section{padding:26px 0;border-top:1px solid var(--line)}
-h2{font-size:clamp(24px,4vw,34px);margin:0 0 10px}
-.sub{color:var(--muted);max-width:760px}
-.seats{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
-.seat{flex:1 1 150px;border:1px solid var(--line);border-radius:16px;padding:16px;background:#0a1a11}
-.seat.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
-.seat .who{font-weight:800;font-size:18px}
-.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-top:8px}
-.pill.paid{background:#123d26;color:var(--accent)}.pill.missed{background:#3d1a14;color:var(--red)}.pill.wait{background:#2a2a14;color:var(--gold)}
-.pot{font-size:clamp(30px,6vw,48px);font-weight:900}
-.log{background:#04100a;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-family:ui-monospace,Menlo,monospace;font-size:14px;min-height:96px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
-.log .ok{color:var(--accent)}.log .no{color:var(--red)}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
-table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}td,th{overflow-wrap:anywhere}
-td,th{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;vertical-align:top}
-.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all}
-footer{color:var(--muted);padding:28px 0 44px;border-top:1px solid var(--line)}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+:root{--bg:#090b0a;--panel:#111512;--panel2:#151a16;--line:#28302a;--line-soft:#1d241f;--ink:#f2f5ef;--muted:#a8b3a9;--faint:#778278;--accent:#b8f34d;--accent-ink:#162106;--radius:22px;--shadow:0 24px 70px rgba(0,0,0,.38)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;overflow-x:hidden;color:var(--ink);font-family:Inter,ui-sans-system,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased;background:radial-gradient(900px 520px at 82% -10%,rgba(184,243,77,.10),transparent 62%),radial-gradient(700px 500px at -10% 22%,rgba(255,255,255,.035),transparent 60%),var(--bg)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.32;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:72px 72px;mask-image:linear-gradient(to bottom,black,transparent 72%)}
+a{color:inherit}button{font:inherit}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.shell{width:min(1180px,calc(100% - 40px));margin:0 auto;position:relative}
+.topbar{position:sticky;top:14px;z-index:20;margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:10px 12px 10px 14px;border:1px solid var(--line);border-radius:18px;background:rgba(13,16,14,.88);backdrop-filter:blur(16px);box-shadow:0 14px 40px rgba(0,0,0,.24)}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;min-width:0}.logo{width:38px;height:38px;flex:0 0 38px}
+.brand-text{display:block}.brand strong{display:block;font-size:16px;letter-spacing:-.02em;line-height:1.05}.brand-sub{display:block;color:var(--faint);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+.nav{display:flex;align-items:center;gap:6px}.nav a{color:var(--muted);text-decoration:none;font-size:13px;font-weight:650;padding:9px 11px;border-radius:11px}
+.nav a:hover{color:var(--ink);background:var(--panel2)}.nav .nav-cta{color:var(--accent-ink);background:var(--accent)}.nav .nav-cta:hover{color:var(--accent-ink);background:#c9ff68}
+.hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(360px,.98fr);gap:28px;align-items:stretch;padding:64px 0 28px}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;color:var(--muted);font-size:12px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}.eyebrow:before{content:"";width:24px;height:1px;background:var(--accent)}
+h1{font-size:clamp(38px,5.2vw,62px);line-height:.98;letter-spacing:-.045em;margin:20px 0 22px;max-width:650px}h1 em{font-style:normal;color:var(--accent)}
+.lede{font-size:clamp(17px,2vw,20px);line-height:1.55;color:var(--muted);max-width:620px;margin:0}.lede strong{color:var(--ink);font-weight:700}
+.hero-actions{display:flex;flex-wrap:wrap;gap:11px;margin-top:30px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:48px;padding:12px 18px;border-radius:14px;font-weight:750;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.btn:hover{border-color:#465248;background:var(--panel2);transform:translateY(-1px)}.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.btn.primary:hover{background:#c9ff68;border-color:#c9ff68}
+.btn.quiet{background:transparent}.btn.small{min-height:40px;padding:9px 13px;border-radius:11px;font-size:13px}
+.hero-note{display:flex;gap:10px;align-items:flex-start;color:var(--faint);font-size:13px;max-width:590px;margin-top:18px}
+.hero-note i{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 7px;margin-top:7px;box-shadow:0 0 0 5px rgba(184,243,77,.10)}
+.live-card,.panel{border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 42%),var(--panel);border-radius:var(--radius);box-shadow:var(--shadow)}
+.live-card{padding:22px;overflow:hidden;position:relative}.live-card:after{content:"";position:absolute;width:280px;height:280px;border-radius:50%;right:-130px;top:-150px;background:rgba(184,243,77,.10);filter:blur(8px);pointer-events:none}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;position:relative;z-index:1}
+.card-head h2,.section-title{font-size:clamp(27px,3.4vw,40px);line-height:1.08;letter-spacing:-.035em;margin:0}.card-head p{color:var(--muted);margin:7px 0 0;font-size:14px}
+.status{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(184,243,77,.35);color:var(--accent);background:rgba(184,243,77,.07);border-radius:999px;padding:6px 10px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.status:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.circle-stage{display:grid;grid-template-columns:190px 1fr;gap:22px;align-items:center;margin:24px 0 20px;position:relative;z-index:1}.orbit{width:190px;height:190px;max-width:100%}
+.ledger{display:grid;border-top:1px solid var(--line-soft)}.ledger-row{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line-soft)}
+.ledger-row span{color:var(--muted);font-size:13px}.ledger-row strong{font-size:14px;text-align:right}.ledger-row strong.accent{color:var(--accent)}
+.seat-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;position:relative;z-index:1}.mini-seat{border:1px solid var(--line-soft);background:rgba(0,0,0,.16);border-radius:15px;padding:13px}
+.mini-seat small{display:block;color:var(--faint);font-size:11px;letter-spacing:.08em;text-transform:uppercase}.mini-seat strong{display:block;margin:4px 0 8px;font-size:15px}
+.tag{display:inline-flex;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:800;line-height:1.35}.tag.paid{background:rgba(184,243,77,.13);color:var(--accent)}
+.tag.missed{border:1px solid #59635a;color:#d5ddd3}.tag.next{background:var(--accent);color:var(--accent-ink)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:18px;overflow:hidden;background:rgba(17,21,18,.72);margin:6px 0 72px}
+.metric{padding:20px;border-right:1px solid var(--line-soft)}.metric:last-child{border-right:0}.metric strong{display:block;font-size:25px;letter-spacing:-.035em;line-height:1}.metric span{display:block;color:var(--muted);font-size:13px;margin-top:8px}
+section{padding:34px 0}.section-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,430px);gap:28px;align-items:end;margin-bottom:24px}.section-head p{color:var(--muted);margin:0}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.step{border:1px solid var(--line-soft);background:var(--panel);border-radius:18px;padding:19px;min-height:178px}
+.step-num{width:32px;height:32px;border-radius:50%;border:1px solid rgba(184,243,77,.45);color:var(--accent);display:grid;place-items:center;font-weight:850;font-size:13px;margin-bottom:34px}
+.step h3{margin:0 0 7px;font-size:17px;letter-spacing:-.02em}.step p{margin:0;color:var(--muted);font-size:14px}
+.lab{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr);gap:16px;align-items:stretch}.panel{padding:24px}
+.panel-label{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:20px}.panel-label h3{margin:0;font-size:20px;letter-spacing:-.025em}
+.panel-label span{color:var(--faint);font-size:12px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;text-align:right}
+.demo-seats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}.demo-seat{border:1px solid var(--line-soft);background:#0c0f0d;border-radius:17px;padding:16px;min-height:132px;position:relative;overflow:hidden}
+.demo-seat:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#394239}.demo-seat.turn{border-color:rgba(184,243,77,.55)}.demo-seat.turn:before{background:var(--accent)}
+.demo-seat small{color:var(--faint);font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}.demo-seat h4{margin:7px 0 14px;font-size:18px}.demo-seat .seat-state{color:var(--muted);font-size:13px}
+.pot-box{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end;border-top:1px solid var(--line-soft);margin-top:22px;padding-top:20px}.pot-box span{color:var(--muted);font-size:13px}
+.pot-value{font-size:clamp(30px,4vw,44px);font-weight:850;letter-spacing:-.045em;line-height:1}.pot-value small{font-size:14px;color:var(--muted);letter-spacing:0}
+.progress{height:8px;background:#242b25;border-radius:999px;overflow:hidden;margin-top:15px}.progress i{display:block;height:100%;width:0;background:var(--accent);border-radius:inherit;transition:width .35s ease}
+.turn-line{color:var(--muted);margin:13px 0 0;font-size:14px}.turn-line strong{color:var(--ink)}
+.control-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.control-grid .wide{grid-column:1 / -1}
+.cheat-title{color:var(--faint);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin:24px 0 10px}
+.receipt{margin-top:20px;border:1px solid var(--line-soft);background:#080a09;border-radius:16px;padding:15px;min-height:154px;max-height:230px;overflow:auto}
+.receipt-head{display:flex;justify-content:space-between;color:var(--faint);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px dashed #303832;padding-bottom:10px;margin-bottom:10px}
+.log-line{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:7px 0;color:#d9e0d7;font-size:13px;line-height:1.45}
+.log-line b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;border:1px solid #465248;color:var(--muted)}
+.log-line.ok b{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.log-line.no b{border-color:#7b857c;color:var(--ink)}
+.live-panel{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px}
+.raw-state{white-space:pre-wrap;overflow-wrap:anywhere;background:#080a09;border:1px solid var(--line-soft);border-radius:16px;padding:17px;color:#cfd8cc;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:220px;max-height:360px;overflow:auto}
+.copy-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.path-chip{flex:1 1 280px;border:1px solid var(--line-soft);border-radius:12px;padding:11px 13px;color:var(--muted);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:rgba(0,0,0,.16)}
+.proof-table{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--panel)}
+.proof-row{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:18px;align-items:center;padding:17px 20px;border-bottom:1px solid var(--line-soft)}.proof-row:last-child{border-bottom:0}
+.height{color:var(--faint);font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.proof-row strong{display:block;font-size:15px}.proof-row p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.tx-link{color:var(--accent);font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap}.tx-link:hover{text-decoration:underline}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}.plain-card{border:1px solid var(--line-soft);background:var(--panel);border-radius:20px;padding:24px}
+.plain-card h3{margin:0 0 10px;font-size:20px;letter-spacing:-.025em}.plain-card p{color:var(--muted);margin:0}.plain-card p+p{margin-top:12px}
+.criteria{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.criterion{border-top:2px solid var(--line);padding-top:16px}.criterion strong{display:block;font-size:14px}
+.criterion span{color:var(--accent);font-weight:850}.criterion p{color:var(--muted);font-size:13px;margin:8px 0 0}
+.final{margin:54px 0 26px;border:1px solid rgba(184,243,77,.35);border-radius:26px;padding:34px;background:radial-gradient(600px 260px at 85% 0%,rgba(184,243,77,.16),transparent 65%),var(--panel);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:26px;align-items:center}
+.final h2{font-size:clamp(28px,4vw,44px);line-height:1.04;letter-spacing:-.04em;margin:0 0 10px}.final p{color:var(--muted);margin:0;max-width:680px}
+footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--faint);font-size:13px;padding:24px 0 42px;border-top:1px solid var(--line-soft)}
+footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)}
+@media(max-width:900px){.hero{grid-template-columns:1fr;padding-top:44px}.metrics{grid-template-columns:1fr 1fr}.metric:nth-child(2){border-right:0}.metric:nth-child(-n+2){border-bottom:1px solid var(--line-soft)}.steps,.criteria{grid-template-columns:1fr 1fr}.lab,.live-panel,.two-col{grid-template-columns:1fr}.section-head{grid-template-columns:1fr;gap:12px}}
+@media(max-width:640px){.shell{width:min(100% - 28px,1180px)}.topbar{top:8px;margin-top:8px;border-radius:16px}.brand-sub{display:none}.nav a:not(.nav-cta){display:none}.hero{padding:38px 0 22px;gap:22px}h1{font-size:40px}.live-card,.panel,.plain-card{padding:19px;border-radius:19px}.circle-stage{grid-template-columns:1fr;justify-items:center}.orbit{width:176px;height:176px}.ledger{width:100%}.seat-list,.demo-seats{grid-template-columns:1fr}.mini-seat{display:grid;grid-template-columns:1fr auto;align-items:center}.mini-seat strong{margin:2px 0 0}.metrics{margin-bottom:48px}.metric{padding:17px}.metric strong{font-size:22px}.steps,.criteria{grid-template-columns:1fr}.step{min-height:0}.step-num{margin-bottom:20px}.control-grid{grid-template-columns:1fr}.control-grid .wide{grid-column:auto}.proof-row{grid-template-columns:1fr auto;gap:10px;padding:16px}.height{grid-column:1 / -1}.final{grid-template-columns:1fr;padding:25px}.hero-actions .btn{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none !important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<nav>
-  <div class="logo"><span class="mark" aria-hidden="true"></span> Ajo Lock</div>
-  <a href="#judge">Judge path</a>
+<div class="shell">
+<nav class="topbar" aria-label="Main navigation">
+<a class="brand" href="#top" aria-label="Ajo Lock home">
+<svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Ajo Lock logo, three seats around a lock"><rect width="64" height="64" rx="15" fill="#0d100e"></rect><path d="M18 13a23 23 0 0 1 28 0" fill="none" stroke="#b8f34d" stroke-width="5" stroke-linecap="round"></path><path d="M51 24a23 23 0 0 1-8 24" fill="none" stroke="#eef3ea" stroke-width="5" stroke-linecap="round"></path><path d="M21 48a23 23 0 0 1-8-24" fill="none" stroke="#7d887e" stroke-width="5" stroke-linecap="round"></path><circle cx="32" cy="28" r="5" fill="#b8f34d"></circle><path d="M32 33v10" stroke="#b8f34d" stroke-width="5" stroke-linecap="round"></path></svg>
+<span class="brand-text"><strong>Ajo Lock</strong><span class="brand-sub">Rotating savings guardrail</span></span></a>
+<div class="nav"><a href="#judge">Judge path</a><a href="#lab">Try it</a><a href="#proof">Proof</a><a class="nav-cta" href="https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock">Live realm</a></div>
 </nav>
 
-<header class="hero">
-  <div class="kicker">Rotating savings, guardrailed</div>
-  <h1>One person holding the ajo pot can delay, divert, or <span class="hl">rewrite who gets paid next.</span></h1>
-  <p class="lede">Ajo Lock freezes the payout order when the circle starts, holds each round in a Gno realm, and releases only to the member whose turn it is. Missed payments are public.</p>
-  <div class="grid" aria-label="Live circle summary">
-    <div class="card"><h3>Live round</h3><p id="sumRound">Loading from Onyx testnet realm...</p></div>
-    <div class="card"><h3>Whose turn</h3><p id="sumTurn">Reading frozen order...</p></div>
-    <div class="card"><h3>Pot held</h3><p id="sumPot">Reading realm state...</p></div>
-    <div class="card"><h3>Missed visibility</h3><p id="sumMissed">Every seat shows paid or missed so far.</p></div>
-  </div>
-  <div class="cta">
-    <a class="btn primary" href="#demo">Try the cheat tests</a>
-    <a class="btn" id="realmLink" href="https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock">Live realm on Onyx testnet</a>
-  </div>
-  <p class="sub">No wallet needed to judge. The demo below is a labelled local simulation of the realm rules. The live circle state is read from the chain further down.</p>
-</header>
-
-<div class="grid">
-  <div class="card"><h3>Order freezes</h3><p>Seats fill in join order. Start locks that order. There is no reorder, withdraw, or redirect function in the realm.</p></div>
-  <div class="card"><h3>Pot releases to one person</h3><p>Release has no recipient parameter to abuse. It pays the seat whose turn it is, only when every member has paid that round.</p></div>
-  <div class="card"><h3>Missed payments are public</h3><p>Every round shows who paid and who has missed so far. If a round stalls past its deadline, payers refund and the circle closes.</p></div>
+<header class="hero" id="top">
+<div>
+<div class="eyebrow">Ajo, without one person holding the pot</div>
+<h1>The pot should pay the right person. <em>Every round.</em></h1>
+<p class="lede">Anyone who has done ajo knows the weak point. One person collects the money, and everybody else has to trust them. <strong>Ajo Lock freezes the payout order, holds each round in a Gno realm, and releases only to the member whose turn it is.</strong></p>
+<div class="hero-actions"><a class="btn primary" href="#lab">Try the cheat tests</a><a class="btn" href="#live">See the live circle</a></div>
+<p class="hero-note"><i aria-hidden="true"></i><span>No wallet is needed to judge this. The live circle is on Onyx testnet, and the cheat tests below are clearly labelled as a local copy of the realm rules.</span></p>
 </div>
 
-<section id="demo">
-  <h2>Cheat tests, labelled demo</h2>
-  <p class="sub">This is a local simulation of the exact realm rules, so you can try the attacks without a wallet. The same refusals are covered by realm tests and by real testnet calls in the proof section.</p>
-  <div class="seats" id="seats"></div>
-  <div class="pot" id="pot">Pot held: 0 ugnot</div>
-  <p class="sub" id="turnLine"></p>
-  <div class="row">
-    <button class="btn" id="payNext">Pay next member</button>
-    <button class="btn primary" id="release">Release pot</button>
-    <button class="btn" id="reset">Reset demo</button>
-  </div>
-  <div class="row" aria-label="Cheat attempts">
-    <button class="btn" data-cheat="early">Cheat: release early</button>
-    <button class="btn" data-cheat="reorder">Cheat: reorder seats</button>
-    <button class="btn" data-cheat="redirect">Cheat: pay someone else</button>
-    <button class="btn" data-cheat="double">Cheat: release twice</button>
-  </div>
-  <div class="log" id="log" aria-live="polite"></div>
-</section>
+<aside class="live-card" aria-label="Live Ajo Lock circle">
+<div class="card-head"><div><h2>Demo Ajo</h2><p id="liveSummary">Reading the realm on Onyx testnet.</p></div><span class="status" id="liveStatus">Live testnet</span></div>
+<div class="circle-stage">
+<svg class="orbit" viewBox="0 0 220 220" role="img" aria-label="Three seats in a frozen rotation around the locked pot">
+<circle cx="110" cy="110" r="76" fill="none" stroke="#28302a" stroke-width="1.5" stroke-dasharray="4 7"></circle>
+<path d="M110 34a76 76 0 0 1 64 37" fill="none" stroke="#b8f34d" stroke-width="5" stroke-linecap="round"></path>
+<path d="M174 149a76 76 0 0 1-64 37" fill="none" stroke="#eef3ea" stroke-width="5" stroke-linecap="round"></path>
+<path d="M46 149a76 76 0 0 1 0-78" fill="none" stroke="#69756a" stroke-width="5" stroke-linecap="round"></path>
+<circle cx="110" cy="110" r="43" fill="#0c0f0d" stroke="#28302a"></circle><circle cx="110" cy="99" r="8" fill="#b8f34d"></circle><path d="M110 107v18" stroke="#b8f34d" stroke-width="7" stroke-linecap="round"></path>
+<g font-family="Inter,system-ui,sans-serif" text-anchor="middle"><circle cx="110" cy="34" r="19" fill="#b8f34d"></circle><text x="110" y="40" font-size="15" font-weight="800" fill="#162106">0</text><circle cx="176" cy="148" r="19" fill="#151a16" stroke="#b8f34d" stroke-width="2"></circle><text x="176" y="154" font-size="15" font-weight="800" fill="#f2f5ef">1</text><circle cx="44" cy="148" r="19" fill="#151a16" stroke="#59635a" stroke-width="2"></circle><text x="44" y="154" font-size="15" font-weight="800" fill="#f2f5ef">2</text></g>
+</svg>
+<div class="ledger" aria-label="Live circle ledger">
+<div class="ledger-row"><span>Order</span><strong>Frozen at start</strong></div>
+<div class="ledger-row"><span>Next payout</span><strong class="accent" id="sumTurn">Seat 1 only</strong></div>
+<div class="ledger-row"><span>Pot held now</span><strong id="sumPot">100,000 ugnot</strong></div>
+<div class="ledger-row"><span>Already released</span><strong>300,000 ugnot</strong></div>
+<div class="ledger-row"><span>Round</span><strong id="sumRound">Round 2</strong></div>
+</div></div>
+<div class="seat-list" aria-label="Who paid this round">
+<div class="mini-seat"><div><small>Seat 0</small><strong>Paid round 2</strong></div><span class="tag paid">Paid</span></div>
+<div class="mini-seat"><div><small>Seat 1, next</small><strong>Missed so far</strong></div><span class="tag missed">Public</span></div>
+<div class="mini-seat"><div><small>Seat 2</small><strong>Missed so far</strong></div><span class="tag missed">Public</span></div>
+</div>
+</aside>
+</header>
 
-<section id="live">
-  <h2>Live circle state</h2>
-  <p class="sub">Read from the Onyx testnet realm Render output through the public RPC. If the read is slow, open the realm page directly.</p>
-  <div class="row"><button class="btn" id="loadLive">Load live state</button>
-  <a class="btn" href="https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock">Open realm page</a></div>
-  <div class="log" id="liveLog">Not loaded yet.</div>
-</section>
+<div class="metrics" aria-label="Ajo Lock proof numbers">
+<div class="metric"><strong>300,000</strong><span>ugnot released to seat 0 only</span></div>
+<div class="metric"><strong>2</strong><span>cheat releases refused on chain</span></div>
+<div class="metric"><strong>3 of 3</strong><span>seats filled in the live circle</span></div>
+<div class="metric"><strong>0</strong><span>ways to type in another recipient</span></div>
+</div>
 
 <section id="judge">
-  <h2>Judge path, five minutes, no wallet</h2>
-  <table>
-    <tr><th>Step</th><th>Do this</th><th>You will see</th></tr>
-    <tr><td>1</td><td>Run the cheat tests above</td><td>Early release, reorder, redirect, and double release all refused</td></tr>
-    <tr><td>2</td><td>Load live state</td><td>The real circle on Onyx, frozen order, who paid, who missed</td></tr>
-    <tr><td>3</td><td>Open the proof table</td><td>Deploy and call transactions on the explorer</td></tr>
-    <tr><td>4</td><td>Read the realm source</td><td>No reorder or withdraw function exists to call</td></tr>
-  </table>
-</section>
+<div class="section-head"><div><div class="eyebrow">Judge path</div><h2 class="section-title" style="margin-top:14px">Five minutes. No wallet. No trust in my screenshots.</h2></div>
+<p>Start with the attacks, then check the real realm and the transactions. The local demo and the chain proof are kept separate on purpose.</p></div>
+<div class="steps">
+<article class="step"><div class="step-num">1</div><h3>Try to cheat</h3><p>Release early, reorder the seats, pay someone else, then release twice.</p></article>
+<article class="step"><div class="step-num">2</div><h3>Read live state</h3><p>See the frozen order, the pot, and the members who have missed so far.</p></article>
+<article class="step"><div class="step-num">3</div><h3>Check transactions</h3><p>Open the deploy, refusal, and payout records on the Onyx RPC.</p></article>
+<article class="step"><div class="step-num">4</div><h3>Read the realm</h3><p>Release has no recipient field. There is no reorder or withdraw function.</p></article>
+</div></section>
+
+<section id="lab">
+<div class="section-head"><div><div class="eyebrow">Interactive lab</div><h2 class="section-title" style="margin-top:14px">Try to move the money to the wrong person.</h2></div>
+<p><strong style="color:var(--ink)">Local demo, clearly labelled.</strong> This copy follows the realm rules so you can press every dangerous button without a wallet. It does not move testnet funds.</p></div>
+<div class="lab">
+<div class="panel"><div class="panel-label"><h3>Frozen order</h3><span>Ada, then Bola, then Chidi</span></div>
+<div class="demo-seats" id="demoSeats"></div>
+<div class="pot-box"><div><span>Pot held in this local demo</span><div class="progress" aria-hidden="true"><i id="potProgress"></i></div></div>
+<div class="pot-value"><span id="potValue">0</span> <small>/ 300 ugnot</small></div></div>
+<p class="turn-line" id="turnLine"></p></div>
+
+<div class="panel"><div class="panel-label"><h3>Controls</h3><span>Every button works</span></div>
+<div class="control-grid"><button class="btn" id="payNext" type="button">Pay next member</button><button class="btn primary" id="releasePot" type="button">Release pot</button><button class="btn quiet wide" id="resetDemo" type="button">Reset local demo</button></div>
+<div class="cheat-title">Cheat attempts</div>
+<div class="control-grid"><button class="btn" type="button" data-cheat="early">Release early</button><button class="btn" type="button" data-cheat="reorder">Reorder seats</button><button class="btn" type="button" data-cheat="redirect">Pay someone else</button><button class="btn" type="button" data-cheat="double">Release twice</button></div>
+<div class="receipt" aria-live="polite" aria-label="Demo receipt"><div class="receipt-head"><span>Receipt</span><span>Local demo</span></div><div id="demoLog"></div></div>
+</div></div></section>
+
+<section id="live">
+<div class="section-head"><div><div class="eyebrow">Live realm</div><h2 class="section-title" style="margin-top:14px">The real circle is already on chain.</h2></div>
+<p>The panel below reads the realm Render output through the public Onyx RPC. If the network is slow, the last verified state stays on this page and the realm link still works.</p></div>
+<div class="live-panel">
+<div class="panel"><div class="panel-label"><h3>What happened</h3><span>Onyx testnet</span></div>
+<div class="ledger">
+<div class="ledger-row"><span>Circle</span><strong>Demo Ajo, started</strong></div>
+<div class="ledger-row"><span>Seats</span><strong>3 of 3 filled</strong></div>
+<div class="ledger-row"><span>First payout</span><strong>300,000 ugnot to seat 0</strong></div>
+<div class="ledger-row"><span>Now</span><strong>Round 2, seat 1 is next</strong></div>
+<div class="ledger-row"><span>Missed so far</span><strong>Seats 1 and 2, public</strong></div></div>
+<div class="copy-row"><div class="path-chip" id="realmPath">gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock</div><button class="btn small" id="copyPath" type="button">Copy realm path</button></div>
+<p class="turn-line" id="copyStatus" aria-live="polite"></p></div>
+
+<div class="panel"><div class="panel-label"><h3>Realm Render output</h3><span id="readState">Last verified state</span></div>
+<div class="raw-state" id="liveState">Demo Ajo
+State: started
+Seats: 3 of 3
+Pot held now: 100000 ugnot
+Total released: 300000 ugnot
+Next payout goes to seat 1 only
+Seat 0 paid this round
+Seat 1 missed so far
+Seat 2 missed so far</div>
+<div class="copy-row"><button class="btn" id="loadLive" type="button">Refresh live state</button><a class="btn" href="https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock">Open realm page</a></div>
+</div></div></section>
 
 <section id="proof">
-  <h2>Proof</h2>
-  <div id="proofTable"></div>
-  <p class="sub" id="limits"></p>
-</section>
+<div class="section-head"><div><div class="eyebrow">Ledger evidence</div><h2 class="section-title" style="margin-top:14px">Proof you can open, not numbers you have to believe.</h2></div>
+<p>These are the real Onyx testnet calls behind the demo circle, including the two releases the realm refused.</p></div>
+<div class="proof-table" id="proofTable"></div></section>
 
-<section id="criteria">
-  <h2>How this maps to judging</h2>
-  <table>
-    <tr><th>Criterion</th><th>Proof in this entry</th></tr>
-    <tr><td>Technical quality, 40 percent</td><td>Realm invariants tested: frozen order, exact pot accounting, no double release, refund after deadline. Cheat refusals shown above.</td></tr>
-    <tr><td>User appeal, 20 percent</td><td>Real ajo pain, no wallet judge path, phone first page, missed payments visible to the whole circle.</td></tr>
-    <tr><td>Creativity, 20 percent</td><td>Not generic escrow. The frozen rotation itself is the guardrail, and Release has no recipient parameter.</td></tr>
-    <tr><td>Docs and demo, 20 percent</td><td>Start here table, judge path, proof table, demo video, honest limits.</td></tr>
-    <tr><td>Retention</td><td>Named first trial: one real ajo group on testnet, then report circles created, rounds completed, and missed rounds at month 3 and month 6. No users invented.</td></tr>
-  </table>
-  <p class="sub"><strong>Sponsor load bearing, plain:</strong> the Gno realm is the lock. Remove it and the organizer promise returns, with the pot back in one person's hands.</p>
-</section>
+<section><div class="two-col">
+<article class="plain-card"><h3>Why the Gno realm matters</h3><p>The frozen order, held pot, and turn pointer live in realm state. The only payout path pays the fixed seat whose turn it is. The only other money path refunds a stuck round to the people who paid it.</p><p>Remove the realm and the organizer is holding the pot again. That is the exact problem Ajo Lock was built to remove.</p></article>
+<article class="plain-card"><h3>Honest limits</h3><p>This is testnet only, so no real money is being held yet. Ajo Lock cannot force somebody to pay a future round from their bank account or wallet.</p><p>If a round stalls past its deadline, the people who paid that round can refund and the circle closes. Past payouts stay paid. That trade is visible before anyone joins.</p></article>
+</div></section>
 
-<section id="limits">
-  <h2>Honest limits</h2>
-  <div class="card">
-    <p>Testnet only, no real money held. The cheat test demo is a labelled local simulation, live state is read from the realm. Missed payment visibility does not force an offchain payment. If a round stalls past its deadline, payers refund that round and the circle closes, past rounds stay paid. Members still need to keep paying future rounds.</p>
-  </div>
-</section>
+<section aria-label="How Ajo Lock maps to judging">
+<div class="section-head"><div><div class="eyebrow">For judges</div><h2 class="section-title" style="margin-top:14px">Built around the guardrail, not around features.</h2></div>
+<p>One circle, one frozen order, one payout path. The next step is one real ajo group running a full testnet rotation before any usage claim is made.</p></div>
+<div class="criteria">
+<article class="criterion"><strong><span>40%</span> Technical quality</strong><p>Frozen order, exact pot accounting, cheat refusals, stuck round refund, and realm tests.</p></article>
+<article class="criterion"><strong><span>20%</span> User appeal</strong><p>A familiar ajo problem, a phone first page, missed payments public, and no wallet needed to inspect it.</p></article>
+<article class="criterion"><strong><span>20%</span> Creativity</strong><p>Not generic escrow. The rotation itself is locked, and Release cannot accept another recipient.</p></article>
+<article class="criterion"><strong><span>20%</span> Docs and demo</strong><p>Judge path, live realm, transaction proof, source, limits, and a walkthrough of the real product.</p></article>
+</div></section>
 
-<footer>Ajo Lock, built for Gnome Tavern on Gno.land testnet. Testnet only, no real money. The organizer holds nothing.</footer>
+<div class="final"><div><h2>The organizer holds nothing.</h2><p>Open the live realm, check the refusals, and read the source. The order was frozen before the first pot moved.</p></div>
+<a class="btn primary" href="https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock">Open live realm</a></div>
+
+<footer><span>Ajo Lock, built for Gnome Tavern on Gno.land testnet. Testnet only, no real money held.</span>
+<span><a href="https://github.com/tydavid5/ajo-lock">GitHub repo</a> · <a href="#proof">Proof</a> · <a href="#top">Back to top</a></span></footer>
 </div>
 
 <script>
-const PROOF = window.AJO_PROOF || {
-  realm: "gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock",
-  rows: [
-    ["Deploy realm, height 1914931","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0x71c699f984197fdafba5189e5403a761e2453a58058fe70be11290f0a58cd5b2\">tx 71c699f98419...</a>"],
-    ["Create Demo Ajo circle, height 1914940","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0x4a74386182d92eb0cc11c3bed1025974c9745b8a2307e81a39f9222e96871dca\">tx 4a74386182d9...</a>"],
-    ["Start, order freezes, height 1914943","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0xb00cf9a0cf9967b71caceb723719925fa62e8485289e90fb0ed0cf1b54870317\">tx b00cf9a0cf99...</a>"],
-    ["Cheat early release refused on chain, height 1914945","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0x094aa7cca455dcfa3ddceb5b01fda2c7f7d452b7dffb8af27a7163ee2480c14b\">tx 094aa7cca455...</a>"],
-    ["Release 300000 ugnot to seat 0 only, height 1914948","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0x5414240d3fa17ee550131e5771408c6dd727ce6e41d06bdd8c51591d299b12f2\">tx 5414240d3fa1...</a>"],
-    ["Cheat double release refused on chain, height 1914949","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0xf5eed36487256997db1de375ff4d7f79e4bca8d125276430aac9f9908e9d04d2\">tx f5eed3648725...</a>"],
-    ["Round 2 seat 0 pays, seats 1 and 2 missed so far, height 1914950","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0x90a36b0857a65bb94df81380c3bfc6af7b725d31f83b920f1afbe1ca41963554\">tx 90a36b0857a6...</a>"],
-    ["Realm tests","4 test functions covering full rotation, cheat refusals, stuck round refund, cancel before start"]
-  ],
-  limits: "Honest limits: testnet only. Contributions are in ugnot. A circle that stalls refunds the current round and closes, past rounds stay paid. Members still need to trust each other to keep paying future rounds, the realm makes missing visible and stops diversion, it cannot force a payment."
-};
-const names=["Ada (organizer)","Bola","Chidi"];
-let state;
-function reset(){
-  state={turn:0,paid:[false,false,false],received:[false,false,false],held:0,finished:false};
-  log("Demo circle started. Order frozen: Ada, Bola, Chidi. Contribution 100 ugnot each.","ok");
-  render();
-}
-function log(msg,cls){
-  const el=document.getElementById("log");
-  const line=document.createElement("div"); if(cls) line.className=cls; line.textContent=msg;
-  el.prepend(line);
-}
-function render(){
-  const seats=document.getElementById("seats"); seats.innerHTML="";
-  names.forEach((n,i)=>{
-    const d=document.createElement("div"); d.className="seat"+(i===state.turn&&!state.finished?" turn":"");
-    const status=state.received[i]?'<span class="pill paid">received pot</span>':(state.paid[i]?'<span class="pill paid">paid this round</span>':'<span class="pill missed">missed so far</span>');
-    d.innerHTML="<div class='who'>Seat "+i+": "+n+"</div>"+status+(i===state.turn&&!state.finished?"<div><span class='pill wait'>next payout</span></div>":"");
-    seats.appendChild(d);
-  });
-  document.getElementById("pot").textContent="Pot held: "+state.held+" ugnot";
-  document.getElementById("turnLine").textContent=state.finished?"Circle finished. Every seat received exactly one pot.":"Next payout can only go to seat "+state.turn+", "+names[state.turn]+".";
-}
-function tryRelease(){
-  if(state.finished){log("Refused: circle is finished, there is no second pot.","no");return;}
-  if(state.held<300){log("Refused: pot is not full yet, release refused. Held "+state.held+" of 300 ugnot.","no");return;}
-  const who=names[state.turn];
-  state.received[state.turn]=true; state.held=0; state.paid=[false,false,false]; state.turn++;
-  if(state.turn>=3) state.finished=true;
-  log("Released 300 ugnot to "+who+", the only allowed recipient.","ok");
-  render();
-}
-document.getElementById("payNext").onclick=()=>{
-  if(state.finished){log("Refused: circle is finished.","no");return;}
-  const i=state.paid.indexOf(false);
-  if(i===-1){log("Everyone has paid this round. Release the pot.","ok");return;}
-  state.paid[i]=true; state.held+=100;
-  log(names[i]+" paid 100 ugnot. Pot held: "+state.held+".","ok"); render();
-};
-document.getElementById("release").onclick=tryRelease;
-document.getElementById("reset").onclick=reset;
-document.querySelectorAll("[data-cheat]").forEach(b=>b.onclick=()=>{
-  const kind=b.dataset.cheat;
-  if(kind==="early") tryRelease();
-  if(kind==="reorder") log("Refused: order is frozen. The realm has no reorder function to call.","no");
-  if(kind==="redirect") log("Refused: Release has no recipient parameter. It can only pay seat "+Math.min(state.turn,2)+".","no");
-  if(kind==="double"){ tryRelease(); log("Second release attempt:","no"); tryRelease(); }
-});
-async function loadLive(){
-  const el=document.getElementById("liveLog"); el.textContent="Loading from Onyx RPC...";
-  const data=btoa(PROOF.realm+":");
-  try{
-    const res=await fetch("https://rpc.onyx.testnets.gno.land/",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({jsonrpc:"2.0",id:1,method:"abci_query",params:{path:"vm/qrender",data}})});
-    const json=await res.json();
-    const resp=json.result&&json.result.response;
-    const raw=resp&&(resp.Data||resp.data);
-    if(!raw) throw new Error("empty response");
-    el.textContent=atob(raw);
-  }catch(e){
-    el.textContent="Live read did not return in time. Open the realm page directly: https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock";
-  }
-}
-document.getElementById("loadLive").onclick=loadLive;
-const pt=document.getElementById("proofTable");
-pt.innerHTML="<table>"+PROOF.rows.map(r=>"<tr><td><strong>"+r[0]+"</strong></td><td class='mono'>"+r[1]+"</td></tr>").join("")+"</table>";
-document.getElementById("limits").textContent=PROOF.limits;
-reset();
-loadLive().then(()=>{
-  const t=document.getElementById("liveLog").textContent;
-  const pot=t.match(/Pot held now: ([0-9]+) ugnot/);
-  const turn=t.match(/Next payout goes to seat ([0-9]+)/);
-  document.getElementById("sumPot").textContent=pot?pot[1]+" ugnot held in the realm":"Open realm page for current pot";
-  document.getElementById("sumTurn").textContent=turn?"Seat "+turn[1]+" only, order frozen":"See frozen order on realm page";
-  document.getElementById("sumRound").textContent=t.includes("State:")?"Live circle state loaded below":"Live read pending, realm page linked";
-  document.getElementById("sumMissed").textContent=t.includes("missed so far")?"A member has missed so far, shown publicly":"Paid and missed seats listed publicly";
-});
+(function(){
+"use strict";
+var REALM_PATH="gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock";
+var names=["Ada","Bola","Chidi"],state;
+function byId(id){return document.getElementById(id)}
+function freshState(){return{turn:0,paid:[false,false,false],received:[false,false,false],held:0,finished:false}}
+function log(message,kind){var row=document.createElement("div");row.className="log-line "+(kind||"");var mark=document.createElement("b");mark.textContent=kind==="ok"?"✓":kind==="no"?"×":"·";var text=document.createElement("span");text.textContent=message;row.appendChild(mark);row.appendChild(text);byId("demoLog").prepend(row)}
+function renderDemo(){var wrap=byId("demoSeats");wrap.innerHTML="";names.forEach(function(name,i){var card=document.createElement("article");card.className="demo-seat"+(!state.finished&&i===state.turn?" turn":"");var status=state.received[i]?"Received one pot":state.paid[i]?"Paid this round":"Missed so far";var next=!state.finished&&i===state.turn?'<span class="tag next">Next payout</span>':"";card.innerHTML="<small>Seat "+i+"</small><h4>"+name+"</h4><div class=\"seat-state\">"+status+"</div><div style=\"margin-top:10px\">"+next+"</div>";wrap.appendChild(card)});byId("potValue").textContent=String(state.held);byId("potProgress").style.width=Math.min(100,state.held/3)+"%";byId("turnLine").innerHTML=state.finished?"<strong>Circle finished.</strong> Every seat received exactly one pot.":"Next payout can only go to <strong>seat "+state.turn+", "+names[state.turn]+"</strong>."}
+function resetDemo(message){state=freshState();byId("demoLog").innerHTML="";renderDemo();log(message||"Local demo started. Order frozen: Ada, Bola, Chidi. Each member pays 100 ugnot per round.","ok")}
+function tryRelease(){if(state.finished){log("Refused. The circle is finished, so there is no second pot to release.","no");return false}if(state.held<300){log("Refused. The pot is not full yet. It holds "+state.held+" of 300 ugnot.","no");return false}var seat=state.turn,who=names[seat];state.received[seat]=true;state.held=0;state.paid=[false,false,false];state.turn+=1;if(state.turn>=names.length)state.finished=true;renderDemo();log("Released 300 ugnot to seat "+seat+", "+who+". That was the only allowed recipient.","ok");return true}
+function payNext(){if(state.finished){log("Refused. The circle is finished and no new round can start here.","no");return}var i=state.paid.indexOf(false);if(i===-1){log("Everyone has paid this round. The pot is ready to release.","ok");return}state.paid[i]=true;state.held+=100;renderDemo();log(names[i]+" paid 100 ugnot. Pot held: "+state.held+" of 300.","ok")}
+function cheat(kind){if(kind==="early"){log("Cheat attempt: release before the pot is full.","");tryRelease()}if(kind==="reorder"){log("Refused. The order froze at start, and the realm has no reorder function to call.","no")}if(kind==="redirect"){var seat=Math.min(state.turn,2);log("Refused. Release has no recipient field. It can only pay seat "+seat+", "+names[seat]+".","no")}if(kind==="double"){log("Cheat attempt: press release twice.","");tryRelease();tryRelease()}}
+byId("payNext").addEventListener("click",payNext);
+byId("releasePot").addEventListener("click",function(){tryRelease()});
+byId("resetDemo").addEventListener("click",function(){resetDemo("Local demo reset. The frozen order is Ada, Bola, Chidi again.")});
+document.querySelectorAll("[data-cheat]").forEach(function(button){button.addEventListener("click",function(){cheat(button.getAttribute("data-cheat"))})});
+var proof=[
+["1914931","Realm deployed","The Ajo Lock realm went live on Onyx testnet.","71c699f984197fdafba5189e5403a761e2453a58058fe70be11290f0a58cd5b2"],
+["1914940","Demo Ajo created","A three seat circle was created for the live proof.","4a74386182d92eb0cc11c3bed1025974c9745b8a2307e81a39f9222e96871dca"],
+["1914943","Order frozen","The circle started and the payout order locked.","b00cf9a0cf9967b71caceb723719925fa62e8485289e90fb0ed0cf1b54870317"],
+["1914945","Early release refused","The realm rejected release before the pot was full.","094aa7cca455dcfa3ddceb5b01fda2c7f7d452b7dffb8af27a7163ee2480c14b"],
+["1914948","Pot paid to seat 0","300,000 ugnot released to the only allowed member.","5414240d3fa17ee550131e5771408c6dd727ce6e41d06bdd8c51591d299b12f2"],
+["1914949","Double release refused","A second release was rejected after the turn advanced.","f5eed36487256997db1de375ff4d7f79e4bca8d125276430aac9f9908e9d04d2"],
+["1914950","Round 2 begins","Seat 0 paid. Seats 1 and 2 show missed so far in public.","90a36b0857a65bb94df81380c3bfc6af7b725d31f83b920f1afbe1ca41963554"]];
+byId("proofTable").innerHTML=proof.map(function(row){return '<div class="proof-row"><div class="height">Height '+row[0]+'</div><div><strong>'+row[1]+'</strong><p>'+row[2]+'</p></div><a class="tx-link" href="https://rpc.onyx.testnets.gno.land/tx?hash=0x'+row[3]+'">Open tx</a></div>'}).join("");
+byId("copyPath").addEventListener("click",function(){function done(){byId("copyStatus").textContent="Realm path copied."}function fallback(){var range=document.createRange();range.selectNodeContents(byId("realmPath"));var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);byId("copyStatus").textContent="Realm path selected. Copy it with your keyboard or long press."}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(REALM_PATH).then(done).catch(fallback)}else{fallback()}});
+function setLiveFallback(reason){byId("liveStatus").textContent="Live realm linked";byId("liveSummary").textContent="Last verified state shown. Open the realm for the current chain view.";byId("readState").textContent=reason||"Last verified state"}
+function applyLiveText(text){byId("liveState").textContent=text.trim();var pot=text.match(/Pot held now:\s*([0-9]+)\s*ugnot/i);var turn=text.match(/Next payout goes to seat\s*([0-9]+)/i);if(pot)byId("sumPot").textContent=Number(pot[1]).toLocaleString("en-US")+" ugnot";if(turn)byId("sumTurn").textContent="Seat "+turn[1]+" only";byId("sumRound").textContent="Round 2";byId("liveStatus").textContent="Live testnet";byId("liveSummary").textContent="Read from the Onyx realm just now.";byId("readState").textContent="Fresh RPC read"}
+function loadLive(){byId("readState").textContent="Reading Onyx RPC";byId("loadLive").textContent="Reading live state";var controller=window.AbortController?new AbortController():null;var timer=controller?setTimeout(function(){controller.abort()},9000):null;fetch("https://rpc.onyx.testnets.gno.land/",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller?controller.signal:undefined,body:JSON.stringify({jsonrpc:"2.0",id:1,method:"abci_query",params:{path:"vm/qrender",data:btoa(REALM_PATH+":")}})}) .then(function(res){return res.json()}).then(function(json){if(timer)clearTimeout(timer);var response=json&&json.result&&json.result.response;var raw=response&&(response.Data||response.data);if(!raw)throw new Error("Empty realm response");applyLiveText(atob(raw))}).catch(function(){if(timer)clearTimeout(timer);setLiveFallback("RPC read unavailable")}).finally(function(){byId("loadLive").textContent="Refresh live state"})}
+byId("loadLive").addEventListener("click",loadLive);
+resetDemo();loadLive();
+})();
 </script>
 </body>
 </html>

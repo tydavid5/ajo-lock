@@ -1,4 +1,6 @@
-# DoraHacks exact submission text, for 5 approval before submit
+# DoraHacks submission draft, pending 5 approval of redesigned app and new video
+
+Status: not submitted. Do not submit until 5 approves the redesigned app, the new walkthrough video, and this exact text.
 
 Project name: Ajo Lock
 
@@ -19,6 +21,6 @@ Links:
 - Live app: https://ajo-lock.vercel.app
 - Realm: https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock
 - Repo: https://github.com/tydavid5/ajo-lock
-- Demo video: https://youtu.be/XekVgXJvXwo
+- Demo video: PENDING_NEW_VIDEO_APPROVAL
 
 Team: Taiwo John (5), solo.
