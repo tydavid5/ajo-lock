@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ajo Lock, one person holding the ajo pot can delay, divert, or rewrite who gets paid next</title>
+<meta name="description" content="A rotating savings circle on Gno.land where the payout order freezes at start and the pot releases only to the member whose turn it is.">
+<style>
+:root{--bg:#07130d;--panel:#0d2016;--line:#1e3a2a;--ink:#eef7f0;--muted:#a7c4b0;--accent:#35d07f;--gold:#f2c14e;--red:#ff7a6b}
+*{box-sizing:border-box}body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.55}
+.wrap{max-width:1060px;margin:0 auto;padding:20px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.02em}
+.mark{width:38px;height:38px;border:3px solid var(--accent);border-top-color:transparent;border-radius:50%;position:relative;animation:spin 9s linear infinite}
+.mark:after{content:"";position:absolute;inset:11px;background:var(--gold);border-radius:50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.mark{animation:none}}
+a{color:var(--accent)}
+.hero{padding:44px 0 26px}
+.kicker{color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:12px}
+h1{font-size:clamp(34px,7vw,64px);line-height:1.02;margin:12px 0;letter-spacing:-.02em}
+h1 .hl{color:var(--accent)}
+.lede{font-size:clamp(17px,2.6vw,21px);color:var(--muted);max-width:760px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}
+.btn{display:inline-block;padding:13px 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;text-decoration:none;cursor:pointer;font-size:15px;min-height:48px}
+.btn.primary{background:var(--accent);color:#04150b;border-color:var(--accent)}
+.btn:active{transform:scale(.98)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:22px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.card h3{margin:0 0 8px}.card p{color:var(--muted);margin:0}
+section{padding:26px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(24px,4vw,34px);margin:0 0 10px}
+.sub{color:var(--muted);max-width:760px}
+.seats{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+.seat{flex:1 1 150px;border:1px solid var(--line);border-radius:16px;padding:16px;background:#0a1a11}
+.seat.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.seat .who{font-weight:800;font-size:18px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-top:8px}
+.pill.paid{background:#123d26;color:var(--accent)}.pill.missed{background:#3d1a14;color:var(--red)}.pill.wait{background:#2a2a14;color:var(--gold)}
+.pot{font-size:clamp(30px,6vw,48px);font-weight:900}
+.log{background:#04100a;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-family:ui-monospace,Menlo,monospace;font-size:14px;min-height:96px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.log .ok{color:var(--accent)}.log .no{color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}td,th{overflow-wrap:anywhere}
+td,th{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;vertical-align:top}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all}
+footer{color:var(--muted);padding:28px 0 44px;border-top:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="logo"><span class="mark" aria-hidden="true"></span> Ajo Lock</div>
+  <a href="#judge">Judge path</a>
+</nav>
+
+<header class="hero">
+  <div class="kicker">Rotating savings, guardrailed</div>
+  <h1>One person holding the ajo pot can delay, divert, or <span class="hl">rewrite who gets paid next.</span></h1>
+  <p class="lede">Ajo Lock freezes the payout order when the circle starts, holds each round in a Gno realm, and releases only to the member whose turn it is. Missed payments are public.</p>
+  <div class="grid" aria-label="Live circle summary">
+    <div class="card"><h3>Live round</h3><p id="sumRound">Loading from Onyx testnet realm...</p></div>
+    <div class="card"><h3>Whose turn</h3><p id="sumTurn">Reading frozen order...</p></div>
+    <div class="card"><h3>Pot held</h3><p id="sumPot">Reading realm state...</p></div>
+    <div class="card"><h3>Missed visibility</h3><p id="sumMissed">Every seat shows paid or missed so far.</p></div>
+  </div>
+  <div class="cta">
+    <a class="btn primary" href="#demo">Try the cheat tests</a>
+    <a class="btn" id="realmLink" href="https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock">Live realm on Onyx testnet</a>
+  </div>
+  <p class="sub">No wallet needed to judge. The demo below is a labelled local simulation of the realm rules. The live circle state is read from the chain further down.</p>
+</header>
+
+<div class="grid">
+  <div class="card"><h3>Order freezes</h3><p>Seats fill in join order. Start locks that order. There is no reorder, withdraw, or redirect function in the realm.</p></div>
+  <div class="card"><h3>Pot releases to one person</h3><p>Release has no recipient parameter to abuse. It pays the seat whose turn it is, only when every member has paid that round.</p></div>
+  <div class="card"><h3>Missed payments are public</h3><p>Every round shows who paid and who has missed so far. If a round stalls past its deadline, payers refund and the circle closes.</p></div>
+</div>
+
+<section id="demo">
+  <h2>Cheat tests, labelled demo</h2>
+  <p class="sub">This is a local simulation of the exact realm rules, so you can try the attacks without a wallet. The same refusals are covered by realm tests and by real testnet calls in the proof section.</p>
+  <div class="seats" id="seats"></div>
+  <div class="pot" id="pot">Pot held: 0 ugnot</div>
+  <p class="sub" id="turnLine"></p>
+  <div class="row">
+    <button class="btn" id="payNext">Pay next member</button>
+    <button class="btn primary" id="release">Release pot</button>
+    <button class="btn" id="reset">Reset demo</button>
+  </div>
+  <div class="row" aria-label="Cheat attempts">
+    <button class="btn" data-cheat="early">Cheat: release early</button>
+    <button class="btn" data-cheat="reorder">Cheat: reorder seats</button>
+    <button class="btn" data-cheat="redirect">Cheat: pay someone else</button>
+    <button class="btn" data-cheat="double">Cheat: release twice</button>
+  </div>
+  <div class="log" id="log" aria-live="polite"></div>
+</section>
+
+<section id="live">
+  <h2>Live circle state</h2>
+  <p class="sub">Read from the Onyx testnet realm Render output through the public RPC. If the read is slow, open the realm page directly.</p>
+  <div class="row"><button class="btn" id="loadLive">Load live state</button>
+  <a class="btn" href="https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock">Open realm page</a></div>
+  <div class="log" id="liveLog">Not loaded yet.</div>
+</section>
+
+<section id="judge">
+  <h2>Judge path, five minutes, no wallet</h2>
+  <table>
+    <tr><th>Step</th><th>Do this</th><th>You will see</th></tr>
+    <tr><td>1</td><td>Run the cheat tests above</td><td>Early release, reorder, redirect, and double release all refused</td></tr>
+    <tr><td>2</td><td>Load live state</td><td>The real circle on Onyx, frozen order, who paid, who missed</td></tr>
+    <tr><td>3</td><td>Open the proof table</td><td>Deploy and call transactions on the explorer</td></tr>
+    <tr><td>4</td><td>Read the realm source</td><td>No reorder or withdraw function exists to call</td></tr>
+  </table>
+</section>
+
+<section id="proof">
+  <h2>Proof</h2>
+  <div id="proofTable"></div>
+  <p class="sub" id="limits"></p>
+</section>
+
+<section id="criteria">
+  <h2>How this maps to judging</h2>
+  <table>
+    <tr><th>Criterion</th><th>Proof in this entry</th></tr>
+    <tr><td>Technical quality, 40 percent</td><td>Realm invariants tested: frozen order, exact pot accounting, no double release, refund after deadline. Cheat refusals shown above.</td></tr>
+    <tr><td>User appeal, 20 percent</td><td>Real ajo pain, no wallet judge path, phone first page, missed payments visible to the whole circle.</td></tr>
+    <tr><td>Creativity, 20 percent</td><td>Not generic escrow. The frozen rotation itself is the guardrail, and Release has no recipient parameter.</td></tr>
+    <tr><td>Docs and demo, 20 percent</td><td>Start here table, judge path, proof table, demo video, honest limits.</td></tr>
+    <tr><td>Retention</td><td>Named first trial: one real ajo group on testnet, then report circles created, rounds completed, and missed rounds at month 3 and month 6. No users invented.</td></tr>
+  </table>
+  <p class="sub"><strong>Sponsor load bearing, plain:</strong> the Gno realm is the lock. Remove it and the organizer promise returns, with the pot back in one person's hands.</p>
+</section>
+
+<section id="limits">
+  <h2>Honest limits</h2>
+  <div class="card">
+    <p>Testnet only, no real money held. The cheat test demo is a labelled local simulation, live state is read from the realm. Missed payment visibility does not force an offchain payment. If a round stalls past its deadline, payers refund that round and the circle closes, past rounds stay paid. Members still need to keep paying future rounds.</p>
+  </div>
+</section>
+
+<footer>Ajo Lock, built for Gnome Tavern on Gno.land testnet. Testnet only, no real money. The organizer holds nothing.</footer>
+</div>
+
+<script>
+const PROOF = window.AJO_PROOF || {
+  realm: "gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock",
+  rows: [
+    ["Deploy realm, height 1914931","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0x71c699f984197fdafba5189e5403a761e2453a58058fe70be11290f0a58cd5b2\">tx 71c699f98419...</a>"],
+    ["Create Demo Ajo circle, height 1914940","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0x4a74386182d92eb0cc11c3bed1025974c9745b8a2307e81a39f9222e96871dca\">tx 4a74386182d9...</a>"],
+    ["Start, order freezes, height 1914943","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0xb00cf9a0cf9967b71caceb723719925fa62e8485289e90fb0ed0cf1b54870317\">tx b00cf9a0cf99...</a>"],
+    ["Cheat early release refused on chain, height 1914945","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0x094aa7cca455dcfa3ddceb5b01fda2c7f7d452b7dffb8af27a7163ee2480c14b\">tx 094aa7cca455...</a>"],
+    ["Release 300000 ugnot to seat 0 only, height 1914948","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0x5414240d3fa17ee550131e5771408c6dd727ce6e41d06bdd8c51591d299b12f2\">tx 5414240d3fa1...</a>"],
+    ["Cheat double release refused on chain, height 1914949","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0xf5eed36487256997db1de375ff4d7f79e4bca8d125276430aac9f9908e9d04d2\">tx f5eed3648725...</a>"],
+    ["Round 2 seat 0 pays, seats 1 and 2 missed so far, height 1914950","<a href=\"https://rpc.onyx.testnets.gno.land/tx?hash=0x90a36b0857a65bb94df81380c3bfc6af7b725d31f83b920f1afbe1ca41963554\">tx 90a36b0857a6...</a>"],
+    ["Realm tests","4 test functions covering full rotation, cheat refusals, stuck round refund, cancel before start"]
+  ],
+  limits: "Honest limits: testnet only. Contributions are in ugnot. A circle that stalls refunds the current round and closes, past rounds stay paid. Members still need to trust each other to keep paying future rounds, the realm makes missing visible and stops diversion, it cannot force a payment."
+};
+const names=["Ada (organizer)","Bola","Chidi"];
+let state;
+function reset(){
+  state={turn:0,paid:[false,false,false],received:[false,false,false],held:0,finished:false};
+  log("Demo circle started. Order frozen: Ada, Bola, Chidi. Contribution 100 ugnot each.","ok");
+  render();
+}
+function log(msg,cls){
+  const el=document.getElementById("log");
+  const line=document.createElement("div"); if(cls) line.className=cls; line.textContent=msg;
+  el.prepend(line);
+}
+function render(){
+  const seats=document.getElementById("seats"); seats.innerHTML="";
+  names.forEach((n,i)=>{
+    const d=document.createElement("div"); d.className="seat"+(i===state.turn&&!state.finished?" turn":"");
+    const status=state.received[i]?'<span class="pill paid">received pot</span>':(state.paid[i]?'<span class="pill paid">paid this round</span>':'<span class="pill missed">missed so far</span>');
+    d.innerHTML="<div class='who'>Seat "+i+": "+n+"</div>"+status+(i===state.turn&&!state.finished?"<div><span class='pill wait'>next payout</span></div>":"");
+    seats.appendChild(d);
+  });
+  document.getElementById("pot").textContent="Pot held: "+state.held+" ugnot";
+  document.getElementById("turnLine").textContent=state.finished?"Circle finished. Every seat received exactly one pot.":"Next payout can only go to seat "+state.turn+", "+names[state.turn]+".";
+}
+function tryRelease(){
+  if(state.finished){log("Refused: circle is finished, there is no second pot.","no");return;}
+  if(state.held<300){log("Refused: pot is not full yet, release refused. Held "+state.held+" of 300 ugnot.","no");return;}
+  const who=names[state.turn];
+  state.received[state.turn]=true; state.held=0; state.paid=[false,false,false]; state.turn++;
+  if(state.turn>=3) state.finished=true;
+  log("Released 300 ugnot to "+who+", the only allowed recipient.","ok");
+  render();
+}
+document.getElementById("payNext").onclick=()=>{
+  if(state.finished){log("Refused: circle is finished.","no");return;}
+  const i=state.paid.indexOf(false);
+  if(i===-1){log("Everyone has paid this round. Release the pot.","ok");return;}
+  state.paid[i]=true; state.held+=100;
+  log(names[i]+" paid 100 ugnot. Pot held: "+state.held+".","ok"); render();
+};
+document.getElementById("release").onclick=tryRelease;
+document.getElementById("reset").onclick=reset;
+document.querySelectorAll("[data-cheat]").forEach(b=>b.onclick=()=>{
+  const kind=b.dataset.cheat;
+  if(kind==="early") tryRelease();
+  if(kind==="reorder") log("Refused: order is frozen. The realm has no reorder function to call.","no");
+  if(kind==="redirect") log("Refused: Release has no recipient parameter. It can only pay seat "+Math.min(state.turn,2)+".","no");
+  if(kind==="double"){ tryRelease(); log("Second release attempt:","no"); tryRelease(); }
+});
+async function loadLive(){
+  const el=document.getElementById("liveLog"); el.textContent="Loading from Onyx RPC...";
+  const data=btoa(PROOF.realm+":");
+  try{
+    const res=await fetch("https://rpc.onyx.testnets.gno.land/",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({jsonrpc:"2.0",id:1,method:"abci_query",params:{path:"vm/qrender",data}})});
+    const json=await res.json();
+    const resp=json.result&&json.result.response;
+    const raw=resp&&(resp.Data||resp.data);
+    if(!raw) throw new Error("empty response");
+    el.textContent=atob(raw);
+  }catch(e){
+    el.textContent="Live read did not return in time. Open the realm page directly: https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock";
+  }
+}
+document.getElementById("loadLive").onclick=loadLive;
+const pt=document.getElementById("proofTable");
+pt.innerHTML="<table>"+PROOF.rows.map(r=>"<tr><td><strong>"+r[0]+"</strong></td><td class='mono'>"+r[1]+"</td></tr>").join("")+"</table>";
+document.getElementById("limits").textContent=PROOF.limits;
+reset();
+loadLive().then(()=>{
+  const t=document.getElementById("liveLog").textContent;
+  const pot=t.match(/Pot held now: ([0-9]+) ugnot/);
+  const turn=t.match(/Next payout goes to seat ([0-9]+)/);
+  document.getElementById("sumPot").textContent=pot?pot[1]+" ugnot held in the realm":"Open realm page for current pot";
+  document.getElementById("sumTurn").textContent=turn?"Seat "+turn[1]+" only, order frozen":"See frozen order on realm page";
+  document.getElementById("sumRound").textContent=t.includes("State:")?"Live circle state loaded below":"Live read pending, realm page linked";
+  document.getElementById("sumMissed").textContent=t.includes("missed so far")?"A member has missed so far, shown publicly":"Paid and missed seats listed publicly";
+});
+</script>
+</body>
+</html>

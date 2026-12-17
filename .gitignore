@@ -1,0 +1,8 @@
+.env.local
+.gnokey/
+tools/
+gno-src/
+*.mp4
+node_modules/
+.vercel/
+docs/deploy-log.txt

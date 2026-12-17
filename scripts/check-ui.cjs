@@ -1,0 +1,27 @@
+const { chromium } = require('/home/hatch/workspace/wagmi-fork/node_modules/playwright');
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome', args: ['--no-sandbox'] });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto('file:///home/hatch/workspace/ajo-lock/web/index.html');
+  await page.waitForTimeout(500);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  console.log('overflow px:', overflow);
+  await page.click('[data-cheat="early"]');
+  await page.click('#payNext'); await page.click('#payNext');
+  await page.click('[data-cheat="early"]');
+  await page.click('#payNext');
+  await page.click('#release');
+  await page.click('[data-cheat="double"]');
+  await page.click('[data-cheat="reorder"]');
+  await page.click('[data-cheat="redirect"]');
+  const log = await page.textContent('#log');
+  const pot = await page.textContent('#pot');
+  console.log('pot:', pot);
+  console.log('log has refusals:', (log.match(/Refused/g) || []).length);
+  console.log('log has release:', log.includes('Released 300'));
+  console.log('page errors:', errors.length ? errors : 'none');
+  await page.screenshot({ path: '/home/hatch/workspace/ajo-lock/docs/ui-phone.png', fullPage: false });
+  await browser.close();
+})();
