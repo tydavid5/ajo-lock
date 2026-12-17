@@ -21,6 +21,7 @@ func reset() {
 }
 
 func asUser(who address) {
+	testing.SetOriginSend(chain.Coins{})
 	testing.SetOriginCaller(who)
 	testing.SetRealm(testing.NewUserRealm(who))
 }
@@ -159,6 +160,7 @@ func TestRefundStuckRound(cur realm, t *testing.T) {
 	// Refund before deadline is refused.
 	expectPanic(t, "early refund", "deadline has not passed", func() { refundStuckRound(cur, alice, id) })
 	testing.SetHeight(1000)
+	asUser(alice)
 	RefundStuckRound(cross(cur), id)
 	if balance(cur, alice) != 100 || balance(cur, bob) != 100 {
 		t.Fatalf("refunds wrong: alice %d bob %d", balance(cur, alice), balance(cur, bob))
@@ -178,5 +180,204 @@ func TestCancelBeforeStart(cur realm, t *testing.T) {
 	CancelBeforeStart(cross(cur), id)
 	if get(id).State != stateCancelled {
 		t.Fatalf("state %s, want cancelled", get(id).State)
+	}
+}
+
+func setupStarted(cur realm, t *testing.T, name string, contribution int64, seats int, window int64) int {
+	reset()
+	members := []address{alice, bob, carol, dave}
+	id := createCircle(alice, name, contribution, seats, window)
+	for i := 1; i < seats; i++ {
+		join(members[i], id)
+	}
+	start(alice, id)
+	return id
+}
+
+func pay(cur realm, who address, id int, amount int64) {
+	testing.IssueCoins(realmAddr(), chain.Coins{{Denom: "ugnot", Amount: amount}})
+	contribute(who, id, chain.Coins{{Denom: "ugnot", Amount: amount}})
+}
+
+func TestCreateBoundsAndName(cur realm, t *testing.T) {
+	reset()
+	asUser(alice)
+	expectPanic(t, "empty name", "name must", func() { createCircle(alice, "  ", 100, 3, 50) })
+	expectPanic(t, "long name", "name must", func() { createCircle(alice, strings.Repeat("a", 61), 100, 3, 50) })
+	expectPanic(t, "markdown name", "not allowed", func() { createCircle(alice, "[x](http://evil)", 100, 3, 50) })
+	expectPanic(t, "newline name", "not allowed", func() { createCircle(alice, "a\nb", 100, 3, 50) })
+	expectPanic(t, "zero contribution", "safe bound", func() { createCircle(alice, "x", 0, 3, 50) })
+	expectPanic(t, "negative contribution", "safe bound", func() { createCircle(alice, "x", -5, 3, 50) })
+	expectPanic(t, "huge contribution", "safe bound", func() { createCircle(alice, "x", maxContribution+1, 3, 50) })
+	expectPanic(t, "one seat", "seats must", func() { createCircle(alice, "x", 100, 1, 50) })
+	expectPanic(t, "too many seats", "seats must", func() { createCircle(alice, "x", 100, 51, 50) })
+	expectPanic(t, "window small", "window must", func() { createCircle(alice, "x", 100, 3, 9) })
+	expectPanic(t, "window huge", "window must", func() { createCircle(alice, "x", 100, 3, maxWindowBlocks+1) })
+	id := createCircle(alice, "  Trimmed name  ", maxContribution, 50, maxWindowBlocks)
+	if get(id).Name != "Trimmed name" {
+		t.Fatalf("name not trimmed: %q", get(id).Name)
+	}
+	if CircleCount() != 1 || TotalHeld() != 0 {
+		t.Fatalf("count or held wrong")
+	}
+}
+
+func TestJoinLeaveAndOrganizerPowers(cur realm, t *testing.T) {
+	reset()
+	asUser(alice)
+	id := CreateCircle(cross(cur), "Join circle", 100, 3, 50)
+	expectPanic(t, "duplicate join", "already a member", func() { join(alice, id) })
+	asUser(bob)
+	Join(cross(cur), id)
+	expectPanic(t, "organizer leave", "must cancel", func() { leaveBeforeStart(alice, id) })
+	expectPanic(t, "nonmember leave", "only members", func() { leaveBeforeStart(dave, id) })
+	leaveBeforeStart(bob, id)
+	if len(get(id).Members) != 1 {
+		t.Fatalf("leave did not remove seat")
+	}
+	// Bob can rejoin after leaving, seat order is join order again.
+	asUser(bob)
+	if seat := Join(cross(cur), id); seat != 1 {
+		t.Fatalf("rejoin seat %d", seat)
+	}
+	asUser(carol)
+	Join(cross(cur), id)
+	expectPanic(t, "join full", "full", func() { join(dave, id) })
+	expectPanic(t, "non organizer start", "only the organizer", func() { start(bob, id) })
+	asUser(alice)
+	Start(cross(cur), id)
+	expectPanic(t, "start twice", "already started", func() { start(alice, id) })
+	expectPanic(t, "leave after start", "order is frozen", func() { leaveBeforeStart(bob, id) })
+	expectPanic(t, "cancel after start", "only an open", func() { cancelBeforeStart(alice, id) })
+	expectPanic(t, "bad circle id", "not found", func() { join(dave, 99) })
+	expectPanic(t, "negative circle id", "not found", func() { join(dave, -1) })
+}
+
+func TestContributeGuards(cur realm, t *testing.T) {
+	id := setupStarted(cur, t, "Pay guards", 100, 3, 50)
+	expectPanic(t, "nonmember pay", "only members", func() {
+		contribute(dave, id, chain.Coins{{Denom: "ugnot", Amount: 100}})
+	})
+	expectPanic(t, "underpay", "exactly", func() {
+		contribute(alice, id, chain.Coins{{Denom: "ugnot", Amount: 99}})
+	})
+	expectPanic(t, "overpay", "exactly", func() {
+		contribute(alice, id, chain.Coins{{Denom: "ugnot", Amount: 101}})
+	})
+	expectPanic(t, "zero pay", "exactly", func() { contribute(alice, id, chain.Coins{}) })
+	expectPanic(t, "wrong denom", "exactly", func() {
+		contribute(alice, id, chain.Coins{{Denom: "uatom", Amount: 100}})
+	})
+	expectPanic(t, "multi coin", "exactly", func() {
+		contribute(alice, id, chain.Coins{{Denom: "ugnot", Amount: 50}, {Denom: "ugnot", Amount: 50}})
+	})
+	if get(id).Held != 0 || TotalHeld() != 0 {
+		t.Fatalf("refused payments changed held")
+	}
+	pay(cur, alice, id, 100)
+	if get(id).Held != 100 || TotalHeld() != 100 {
+		t.Fatalf("held accounting wrong")
+	}
+	// Late payment after deadline is refused, refund is the only exit.
+	testing.SetHeight(1000)
+	expectPanic(t, "late pay", "deadline has passed", func() {
+		contribute(bob, id, chain.Coins{{Denom: "ugnot", Amount: 100}})
+	})
+}
+
+func TestAttachedCoinsRefused(cur realm, t *testing.T) {
+	reset()
+	// Every non-contribution entry point calls assertNoSend first.
+	// Public entry calls inside a closure lose origin context in the
+	// test runner, so the guard is exercised directly here and with
+	// a real attached-send transaction on testnet.
+	testing.SetOriginSend(chain.Coins{{Denom: "ugnot", Amount: 1}})
+	expectPanic(t, "attached coins", "do not attach", func() { assertNoSend() })
+	testing.SetOriginSend(chain.Coins{})
+	assertNoSend()
+}
+
+func TestRefundGuardsAndAccounting(cur realm, t *testing.T) {
+	id := setupStarted(cur, t, "Refund guards", 100, 3, 50)
+	pay(cur, alice, id, 100)
+	pay(cur, bob, id, 100)
+	testing.SetHeight(1000)
+	expectPanic(t, "nonmember refund", "only members", func() { refundStuckRound(cur, dave, id) })
+	beforeAlice := balance(cur, alice)
+	beforeBob := balance(cur, bob)
+	asUser(carol)
+	RefundStuckRound(cross(cur), id)
+	if balance(cur, alice)-beforeAlice != 100 || balance(cur, bob)-beforeBob != 100 {
+		t.Fatalf("refund amounts wrong")
+	}
+	c := get(id)
+	if c.Held != 0 || TotalHeld() != 0 || c.PaidTotal[0] != 0 || c.PaidTotal[1] != 0 {
+		t.Fatalf("refund accounting wrong held %d paid %v", c.Held, c.PaidTotal)
+	}
+	expectPanic(t, "refund twice", "not running", func() { refundStuckRound(cur, alice, id) })
+	expectPanic(t, "release after refund", "not running", func() { release(cur, id) })
+	expectPanic(t, "pay after refund", "not running", func() {
+		contribute(carol, id, chain.Coins{{Denom: "ugnot", Amount: 100}})
+	})
+}
+
+func TestFullPotCannotRefundAndFinishGuards(cur realm, t *testing.T) {
+	id := setupStarted(cur, t, "Finish guards", 100, 2, 50)
+	pay(cur, alice, id, 100)
+	pay(cur, bob, id, 100)
+	testing.SetHeight(1000)
+	expectPanic(t, "refund full pot", "release it instead", func() { refundStuckRound(cur, alice, id) })
+	// Full pot can still release after the deadline.
+	asUser(dave)
+	if got := Release(cross(cur), id); got != alice {
+		t.Fatalf("paid %s want alice", got)
+	}
+	testing.SetHeight(1010)
+	pay(cur, alice, id, 100)
+	pay(cur, bob, id, 100)
+	asUser(dave)
+	if got := Release(cross(cur), id); got != bob {
+		t.Fatalf("paid %s want bob", got)
+	}
+	if get(id).State != stateFinished {
+		t.Fatalf("state %s want finished", get(id).State)
+	}
+	expectPanic(t, "pay after finish", "not running", func() {
+		contribute(alice, id, chain.Coins{{Denom: "ugnot", Amount: 100}})
+	})
+	expectPanic(t, "release after finish", "not running", func() { release(cur, id) })
+	expectPanic(t, "refund after finish", "not running", func() { refundStuckRound(cur, alice, id) })
+}
+
+func TestCancelGuards(cur realm, t *testing.T) {
+	reset()
+	asUser(alice)
+	id := CreateCircle(cross(cur), "Cancel guards", 100, 2, 50)
+	CancelBeforeStart(cross(cur), id)
+	expectPanic(t, "join cancelled", "not open", func() { join(bob, id) })
+	expectPanic(t, "start cancelled", "already started or closed", func() { start(alice, id) })
+	expectPanic(t, "release cancelled", "not running", func() { release(cur, id) })
+	expectPanic(t, "pay cancelled", "not running", func() {
+		contribute(alice, id, chain.Coins{{Denom: "ugnot", Amount: 100}})
+	})
+}
+
+func TestRenderCapAndMissed(cur realm, t *testing.T) {
+	reset()
+	for i := 0; i < 25; i++ {
+		createCircle(alice, "Circle", 100, 2, 50)
+	}
+	out := Render("")
+	if !strings.Contains(out, "latest 20 of 25") {
+		t.Fatalf("render cap note missing")
+	}
+	if strings.Count(out, "## Circle") != 20 {
+		t.Fatalf("render listed %d circles", strings.Count(out, "## Circle"))
+	}
+	if !strings.Contains(Render("24"), "Circle 24") {
+		t.Fatalf("numeric render failed")
+	}
+	if !strings.Contains(Render("99"), "not found") {
+		t.Fatalf("bad render id not handled")
 	}
 }

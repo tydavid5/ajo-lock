@@ -23,6 +23,9 @@ async function runViewport(browser, name, viewport, screenshot) {
     readState: document.querySelector('#readState')?.textContent,
     proofRows: document.querySelectorAll('.proof-row').length,
     buttons: [...document.querySelectorAll('button')].map(b => b.id || b.dataset.cheat || b.textContent.trim()),
+    realmPath: document.querySelector('#realmPath')?.textContent.trim(),
+    metric: document.querySelector('.metric strong')?.textContent,
+    txMetric: document.querySelectorAll('.metric strong')[1]?.textContent,
   }));
 
   const clicks = [];
@@ -89,6 +92,11 @@ async function runViewport(browser, name, viewport, screenshot) {
   results.push(await runViewport(browser, 'phone320', { width: 320, height: 700 }, `/home/hatch/workspace/ajo-lock/docs/ui-phone320-${label}.png`));
   await browser.close();
   console.log(JSON.stringify({ target, label, results }, null, 2));
-  const bad = results.some(r => r.initial.overflow !== 0 || r.afterRefresh.overflow !== 0 || r.errors.length || !r.initial.heading);
+  const bad = results.some(r =>
+    r.initial.overflow !== 0 || r.afterRefresh.overflow !== 0 || r.errors.length || !r.initial.heading ||
+    r.initial.proofRows !== 10 || r.initial.txMetric !== '53' ||
+    r.initial.realmPath !== 'gno.land/r/g1q48tdud7qygundfna8ll99g54e7rp4qtzha62t/ajolock' ||
+    !r.clicks[0].log.includes('Refused') || !r.clicks[9].log.includes('Released 300') ||
+    r.afterRefresh.pot !== '0');
   if (bad) process.exitCode = 2;
 })().catch(err => { console.error(err); process.exit(1); });

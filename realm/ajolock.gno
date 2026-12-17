@@ -18,6 +18,12 @@ const (
 	stateStarted   = "started"
 	stateFinished  = "finished"
 	stateCancelled = "cancelled"
+
+	// Bounds keep every multiplication far from int64 overflow:
+	// pot is at most 50 * maxContribution, paid totals are smaller.
+	maxContribution = int64(1000000000000000)
+	maxWindowBlocks = int64(10000000)
+	maxRenderList   = 20
 )
 
 type Circle struct {
@@ -32,7 +38,7 @@ type Circle struct {
 	PaidThisTurn []bool
 	PaidTotal    []int64
 	Received     []bool
-	Turn         int // index into Members, the only allowed recipient
+	Turn         int   // index into Members, the only allowed recipient
 	Held         int64 // ugnot held for the current round
 	RoundStart   int64 // chain height when the current round opened
 	Released     int64 // total ugnot released across all rounds
@@ -42,7 +48,6 @@ var (
 	circles []*Circle
 	nextID  int
 )
-
 
 func get(id int) *Circle {
 	if id < 0 || id >= len(circles) {
@@ -60,26 +65,42 @@ func memberIndex(c *Circle, who address) int {
 	return -1
 }
 
+// Coins attached to a call that is not a contribution would sit in
+// the realm with no circle accounting for them. Refuse them so funds
+// cannot be trapped by a mistaken or hostile attached send. A direct
+// bank send to the realm address cannot be refused by any realm, and
+// such coins are not counted in any circle Held amount.
+func assertNoSend() {
+	if len(unsafe.OriginSend()) != 0 {
+		panic("do not attach coins to this call")
+	}
+}
+
 // CreateCircle opens a circle. The creator takes the first seat.
 // Contribution is in ugnot. WindowBlocks is the per round deadline in
 // blocks, after which an incomplete round can be refunded.
 func CreateCircle(cur realm, name string, contribution int64, seats int, windowBlocks int64) int {
 	runtime.AssertOriginCall()
+	assertNoSend()
 	return createCircle(unsafe.OriginCaller(), name, contribution, seats, windowBlocks)
 }
 
 func createCircle(organizer address, name string, contribution int64, seats int, windowBlocks int64) int {
-	if strings.TrimSpace(name) == "" || len(name) > 60 {
+	name = strings.TrimSpace(name)
+	if name == "" || len(name) > 60 {
 		panic("name must be 1 to 60 characters")
 	}
-	if contribution <= 0 {
-		panic("contribution must be positive")
+	if strings.ContainsAny(name, "\n\r\t#[]()<>`\\|*_") {
+		panic("name contains characters that are not allowed")
+	}
+	if contribution <= 0 || contribution > maxContribution {
+		panic("contribution must be positive and within the safe bound")
 	}
 	if seats < 2 || seats > 50 {
 		panic("seats must be between 2 and 50")
 	}
-	if windowBlocks < 10 {
-		panic("window must be at least 10 blocks")
+	if windowBlocks < 10 || windowBlocks > maxWindowBlocks {
+		panic("window must be between 10 and 10000000 blocks")
 	}
 	c := &Circle{
 		ID:           nextID,
@@ -102,6 +123,7 @@ func createCircle(organizer address, name string, contribution int64, seats int,
 // Join takes the next seat. Seat order is payout order.
 func Join(cur realm, id int) int {
 	runtime.AssertOriginCall()
+	assertNoSend()
 	return join(unsafe.OriginCaller(), id)
 }
 
@@ -123,11 +145,39 @@ func join(who address, id int) int {
 	return len(c.Members) - 1
 }
 
+// LeaveBeforeStart lets a non-organizer member leave an open circle.
+// No contributions exist before start, so nothing is owed. After
+// start there is no leave, which is what freezes the order.
+func LeaveBeforeStart(cur realm, id int) {
+	runtime.AssertOriginCall()
+	assertNoSend()
+	leaveBeforeStart(unsafe.OriginCaller(), id)
+}
+
+func leaveBeforeStart(who address, id int) {
+	c := get(id)
+	if c.State != stateOpen {
+		panic("circle is not open, order is frozen")
+	}
+	if who == c.Organizer {
+		panic("organizer must cancel the circle instead of leaving")
+	}
+	idx := memberIndex(c, who)
+	if idx < 0 {
+		panic("only members can leave")
+	}
+	c.Members = append(c.Members[:idx], c.Members[idx+1:]...)
+	c.PaidThisTurn = append(c.PaidThisTurn[:idx], c.PaidThisTurn[idx+1:]...)
+	c.PaidTotal = append(c.PaidTotal[:idx], c.PaidTotal[idx+1:]...)
+	c.Received = append(c.Received[:idx], c.Received[idx+1:]...)
+}
+
 // Start freezes the payout order. After this, nobody can join, leave,
 // or reorder. Only the organizer can start, and only when full, so
 // every seat in the frozen order is a real member.
 func Start(cur realm, id int) {
 	runtime.AssertOriginCall()
+	assertNoSend()
 	start(unsafe.OriginCaller(), id)
 }
 
@@ -151,6 +201,8 @@ func start(who address, id int) {
 // before start, so there is nothing to refund.
 func CancelBeforeStart(cur realm, id int) {
 	runtime.AssertOriginCall()
+	assertNoSend()
+	assertNoSend()
 	cancelBeforeStart(unsafe.OriginCaller(), id)
 }
 
@@ -184,6 +236,9 @@ func contribute(who address, id int, sent chain.Coins) {
 	if c.PaidThisTurn[idx] {
 		panic("already paid this round")
 	}
+	if runtime.ChainHeight() > c.RoundStart+c.WindowBlocks {
+		panic("round deadline has passed, refund the stuck round instead")
+	}
 	if len(sent) != 1 || sent[0].Denom != "ugnot" || sent[0].Amount != c.Contribution {
 		panic("send exactly the contribution in ugnot")
 	}
@@ -198,6 +253,7 @@ func contribute(who address, id int, sent chain.Coins) {
 // because the turn advances and the held pot resets to zero.
 func Release(cur realm, id int) address {
 	runtime.AssertOriginCall()
+	assertNoSend()
 	return release(cur, id)
 }
 
@@ -216,8 +272,9 @@ func release(cur realm, id int) address {
 		}
 	}
 	recipient := c.Members[c.Turn]
-	banker_ := banker.NewBanker(banker.BankerTypeRealmSend, cur)
-	banker_.SendCoins(cur.Address(), recipient, chain.Coins{{Denom: "ugnot", Amount: pot}})
+	// Effects before the coin send, so state is already advanced if
+	// the send path is ever re-entered. A failed send panics and the
+	// whole transaction rolls back.
 	c.Received[c.Turn] = true
 	c.Released += pot
 	c.Held = 0
@@ -229,6 +286,8 @@ func release(cur realm, id int) address {
 	if c.Turn >= c.Seats {
 		c.State = stateFinished
 	}
+	banker_ := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	banker_.SendCoins(cur.Address(), recipient, chain.Coins{{Denom: "ugnot", Amount: pot}})
 	return recipient
 }
 
@@ -238,6 +297,7 @@ func release(cur realm, id int) address {
 // out stay paid. Nobody, including the organizer, can take the pot.
 func RefundStuckRound(cur realm, id int) {
 	runtime.AssertOriginCall()
+	assertNoSend()
 	refundStuckRound(cur, unsafe.OriginCaller(), id)
 }
 
@@ -255,20 +315,41 @@ func refundStuckRound(cur realm, who address, id int) {
 	if runtime.ChainHeight() <= c.RoundStart+c.WindowBlocks {
 		panic("round deadline has not passed yet")
 	}
-	banker_ := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	type refund struct {
+		to     address
+		amount int64
+	}
+	var refunds []refund
 	for i, m := range c.Members {
 		if c.PaidThisTurn[i] {
-			banker_.SendCoins(cur.Address(), m, chain.Coins{{Denom: "ugnot", Amount: c.Contribution}})
+			refunds = append(refunds, refund{to: m, amount: c.Contribution})
 			c.PaidThisTurn[i] = false
+			c.PaidTotal[i] -= c.Contribution
 		}
 	}
 	c.Held = 0
 	c.State = stateCancelled
+	banker_ := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	for _, r := range refunds {
+		banker_.SendCoins(cur.Address(), r.to, chain.Coins{{Denom: "ugnot", Amount: r.amount}})
+	}
 }
 
 // CircleCount returns how many circles exist.
 func CircleCount() int {
 	return len(circles)
+}
+
+// TotalHeld returns the sum of every circle Held amount. The realm
+// coin balance should equal this plus any coins sent directly to the
+// realm address outside a contribution, which no realm can refuse
+// and which belong to no circle.
+func TotalHeld() int64 {
+	var total int64
+	for _, c := range circles {
+		total += c.Held
+	}
+	return total
 }
 
 func short(a address) string {
@@ -328,7 +409,12 @@ func Render(path string) string {
 		b.WriteString("No circles yet. Create one with CreateCircle.\n")
 		return b.String()
 	}
-	for _, c := range circles {
+	start := 0
+	if len(circles) > maxRenderList {
+		start = len(circles) - maxRenderList
+		b.WriteString("Showing the latest " + strconv.Itoa(maxRenderList) + " of " + strconv.Itoa(len(circles)) + " circles. Open a numeric path for a specific circle.\n\n")
+	}
+	for _, c := range circles[start:] {
 		b.WriteString(renderCircle(c))
 		b.WriteString("\n---\n\n")
 	}

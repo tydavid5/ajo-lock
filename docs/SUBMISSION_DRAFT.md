@@ -11,7 +11,7 @@ Anyone who has done ajo knows the weak point. One person collects the money, and
 
 Ajo Lock takes that trust out of one person's hands. People join in the order they will be paid. Once the circle starts, that order is locked in the Gno realm and nobody can rearrange it. Each round, members pay in the agreed amount. When the pot is complete, anyone can press release, but the money can only go to the member whose turn it is. There is no box to type another person's address, so there is nowhere to redirect it.
 
-I tested the ways someone would try to cheat it. Releasing early failed. Trying to release twice failed. Changing the order after the start failed. If somebody does not pay, everybody can see it. If a round gets stuck for too long, the people who paid that round can get their money back and the circle closes instead of trapping their funds.
+I tested the ways someone would try to cheat it on the real testnet, 53 transactions in all. Releasing early failed. Trying to release twice failed. Joining after the start failed. Paying too little, too much, as a nonmember, twice, or after the round deadline all failed. If somebody does not pay, everybody can see it. If a round gets stuck for too long, the people who paid that round can get their money back and the circle closes instead of trapping their funds. A stuck round refund and a full two seat rotation both ran on chain.
 
 The demo circle is already live on Onyx testnet. It paid 300000 ugnot to the first seat, then moved to round two with the missed payments showing in public. You do not need a wallet to look around. Open the app, try the cheat tests, then check the live realm and the transactions yourself. The cheat test panel is a labelled local copy of the rules, while the circle state and proof transactions come from chain.
 
@@ -19,7 +19,7 @@ This is testnet only, so no real money is being held yet. Ajo Lock also cannot f
 
 Links:
 - Live app: https://ajo-lock.vercel.app
-- Realm: https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock
+- Realm: https://onyx.testnets.gno.land/r/g1q48tdud7qygundfna8ll99g54e7rp4qtzha62t/ajolock
 - Repo: https://github.com/tydavid5/ajo-lock
 - Demo video: PENDING_NEW_VIDEO_APPROVAL
 

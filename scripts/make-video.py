@@ -99,7 +99,8 @@ def outro_frame(i, total):
     centered(d, 330, "The organizer holds nothing.", font(48), INK)
     centered(d, 410, "Live app  ajo-lock.vercel.app", font(27, False), MUTED)
     centered(d, 456, "Live realm and proof are linked in the app.", font(27, False), MUTED)
-    centered(d, 532, "Testnet only. No real money held.", font(23), ACCENT)
+    centered(d, 520, "Testnet only. No real money held.", font(23), ACCENT)
+    centered(d, 562, "Music: Selpan by Eugenio Mininni, via Mixkit", font(19, False), MUTED)
     return img
 
 
@@ -121,7 +122,7 @@ subs = [
     (32.0, 39.8, "Now each member pays 100 ugnot into the pot."),
     (40.0, 45.8, "Release pays seat 0 only. A second release is refused."),
     (46.0, 51.8, "Back on chain, round 2 is open and seats 1 and 2 have missed so far."),
-    (52.0, 57.8, "Every refusal and payout links to a real Onyx transaction."),
+    (52.0, 57.8, "53 real Onyx transactions. Every refusal and payout links to chain proof."),
     (58.0, 61.8, "Testnet only. The organizer holds nothing."),
     (62.2, 66.6, "Ajo Lock. The pot pays the right person, every round."),
 ]
@@ -143,30 +144,13 @@ with open(ass_path, "w", encoding="utf-8") as f:
     for start, end, text in subs:
         f.write(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Default,,0,0,0,,{text}\n")
 
-# Clean ambient pulse. No voice, no copied track.
+# Background music: Selpan by Eugenio Mininni, Mixkit License, already
+# in the workspace with license verified in the FalconPerp video notes.
+# Old synthesized track is not used at all.
 duration = 67
-sr = 44100
-music_path = os.path.join(RAW, "music.wav")
-chords = [(146.83, 220.0, 293.66), (130.81, 196.0, 261.63), (174.61, 261.63, 349.23), (164.81, 246.94, 329.63)]
-with wave.open(music_path, "wb") as wf:
-    wf.setnchannels(2)
-    wf.setsampwidth(2)
-    wf.setframerate(sr)
-    frames = []
-    for n in range(duration * sr):
-        t = n / sr
-        chord = chords[int(t // 4) % len(chords)]
-        fade = min(1, t / 2.5, max(0, (duration - t) / 3.5))
-        pad = sum(math.sin(2 * math.pi * f * t) for f in chord) / len(chord)
-        pulse_phase = t % 1.0
-        pulse = math.sin(2 * math.pi * 73.42 * t) * math.exp(-pulse_phase * 7) * 0.55
-        shimmer = math.sin(2 * math.pi * 587.33 * t) * 0.035 * (0.5 + 0.5 * math.sin(2 * math.pi * 0.25 * t))
-        left = int(6200 * fade * (0.72 * pad + pulse + shimmer))
-        right = int(6200 * fade * (0.72 * pad + pulse * 0.92 + shimmer * 0.8))
-        frames.append(struct.pack("<hh", max(-32767, min(32767, left)), max(-32767, min(32767, right))))
-    wf.writeframes(b"".join(frames))
+music_path = os.path.expanduser("~/workspace/solana-falcon-perp/demo-video/assets/mixkit-selpan.mp3")
 
-final = os.path.join(OUT, "ajo-lock-redesign-walkthrough.mp4")
+final = os.path.join(OUT, "ajo-lock-audit-walkthrough.mp4")
 walk = os.path.join(RAW, "walkthrough.webm")
 # Bookend frames are one sequence: first 120 intro, last 150 outro.
 filter_complex = (
@@ -179,7 +163,7 @@ cmd = [
     "ffmpeg", "-y", "-framerate", str(FPS), "-i", os.path.join(FRAMES, "%05d.png"),
     "-i", walk, "-i", music_path,
     "-filter_complex", filter_complex,
-    "-map", "[v]", "-map", "2:a",
+    "-map", "[v]", "-map", "2:a", "-af", "atrim=0:67,asetpts=PTS-STARTPTS,volume=0.85,afade=t=in:st=0:d=2,afade=t=out:st=63:d=4",
     "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p",
     "-c:a", "aac", "-b:a", "160k", "-t", str(duration), "-movflags", "+faststart",
     final,

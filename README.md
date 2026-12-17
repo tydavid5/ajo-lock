@@ -9,8 +9,8 @@ Built for Gnome Tavern on Gno.land testnet (Onyx, chain `onyx-1`). Testnet only,
 | | |
 | --- | --- |
 | Live app | https://ajo-lock.vercel.app |
-| Live realm | https://onyx.testnets.gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock |
-| Realm path | `gno.land/r/g1ys2tt2s0g6pt5c4hhprmuwzjw3hz8ccgad5hs6/ajolock` |
+| Live realm | https://onyx.testnets.gno.land/r/g1q48tdud7qygundfna8ll99g54e7rp4qtzha62t/ajolock |
+| Realm path | `gno.land/r/g1q48tdud7qygundfna8ll99g54e7rp4qtzha62t/ajolock` |
 | Source | `realm/ajolock.gno` |
 | Tests | `realm/ajolock_test.gno`, run `gno test -v ./realm` |
 
@@ -23,11 +23,11 @@ Built for Gnome Tavern on Gno.land testnet (Onyx, chain `onyx-1`). Testnet only,
 
 ## How it works
 
-The organizer creates a circle with a contribution amount, a seat count, and a per round deadline in blocks. Members join in order, and seat order is payout order. When the circle is full, the organizer starts it and the order freezes.
+The organizer creates a circle with a contribution amount, a seat count, and a per round deadline in blocks. Members join in order, and seat order is payout order. Members can leave before start, since no contributions exist yet. When the circle is full, the organizer starts it and the order freezes.
 
 Each round, every member contributes exactly the contribution in ugnot. Anyone can call Release once the pot is full, and it pays only the member whose turn it is. The turn then advances, so the same round cannot pay twice.
 
-If a round misses its deadline with an incomplete pot, any member can trigger RefundStuckRound. Members who paid that round get their contribution back and the circle closes. Past rounds already paid stay paid. Before start, the organizer can cancel, and no contributions have been taken yet.
+Contributions after the round deadline are refused. If a round misses its deadline with an incomplete pot, any member can trigger RefundStuckRound. Members who paid that round get their contribution back and the circle closes. Past rounds already paid stay paid. Before start, the organizer can cancel, and no contributions have been taken yet.
 
 Missed payments are public. The realm Render page lists every seat, whether they paid this round, their total paid, and whether they received a pot.
 
